@@ -229,6 +229,9 @@ const NC=(a,b)=>String(a).localeCompare(String(b),'pt-BR',{sensitivity:'base'});
 const norm=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 const sorted=L=>L.map((it,i)=>[it,i]).sort((a,b)=>NC(a[0].n,b[0].n));
 const pKey=n=>{const m=/^(pele|saco)\s+(.+)$/i.exec(String(n).trim());return m?{t:m[1].toLowerCase(),k:norm(m[2]).replace(/\s+/g,' ').trim().replace(/[aeo]$/,'')}:null};
+function pairRows(L){const out=[];for(let i=0;i<L.length;i++){const t=L[i];out.push(t);const pk=pKey(t.n);if(pk&&pk.t==='pele'){const sc=[];while(i+1<L.length){const nk=pKey(L[i+1].n);if(nk&&nk.t==='saco'&&nk.k===pk.k){i++;sc.push(L[i]);out.push(L[i])}else break}
+if(sc.length&&sc.every(x=>x.u===t.u))out.push({sum:1,n:t.n.replace(/^pele\s+/i,''),parts:[t.q].concat(sc.map(x=>x.q)),q:Math.round((t.q+sc.reduce((a,x)=>a+x.q,0))*1000)/1000,u:t.u})}}return out}
+const sumDiv=t=>'<div style="background:var(--acs)"><span><b>Pele + Saco</b> <small style="color:var(--mut)">('+esc(t.n)+') '+t.parts.map(x=>fmtU(x,t.u)).join(' + ')+'</small></span><b>'+fmtU(t.q,t.u)+' '+t.u+'</b></div>';
 function pairSort(L,nm){const info=L.map(x=>({x,p:pKey(nm(x))})),out=[],used=new Set();
 info.forEach(i=>{if(used.has(i))return;if(i.p&&i.p.t==='saco'&&info.some(o=>o!==i&&o.p&&o.p.t==='pele'&&o.p.k===i.p.k))return;out.push(i.x);used.add(i);
 if(i.p&&i.p.t==='pele')info.filter(o=>o.p&&o.p.t==='saco'&&o.p.k===i.p.k&&!used.has(o)).forEach(o=>{out.push(o.x);used.add(o)})});return out}
@@ -295,7 +298,7 @@ return '<button class="back" data-a="home">‹ Voltar</button><h1>'+SECS[k].nome
 '<button class="btn sec" data-a="new">+ Novo item</button>'+
 '<h2 id="regs">Registros</h2>'+(E.length?'<p style="color:var(--mut);font-size:13px;margin:-2px 0 8px">Toque na foto para ampliar.</p>':'')+(E.length?E.slice().sort((a,b)=>NC(a.item,b.item)).map(e=>'<div class="ent">'+(e.thumb?'<img data-a="rph" data-id="'+e.id+'" src="'+e.thumb+'" alt="" decoding="async">':'<div class="ph" data-a="rph" data-id="'+e.id+'"></div>')+'<div class="nm">'+esc(e.item)+(pes(k,e)[1]>1?'<small style="display:block;color:var(--mut);font-weight:400">Pesagem '+pes(k,e)[0]+' de '+pes(k,e)[1]+'</small>':'')+'</div><input class="nin" inputmode="decimal" value="'+fmtU(e.qty,uOf(k,e.item))+'" data-a="q" data-id="'+e.id+'"><button class="x ed" data-a="swp" data-id="'+e.id+'" aria-label="Trocar item" title="Trocar item">⇄</button><button class="x" data-a="del" data-id="'+e.id+'" aria-label="Remover">×</button></div>').join(''):'<p style="color:var(--mut)">Nenhum registro ainda.</p>')+
 (NWL.length?'<h2>Descartes avulsos ('+NWL.length+')</h2><p style="color:var(--mut);font-size:13px;margin:-2px 0 8px">Sem pesagem. Toque na foto para ampliar ou no texto para editar.</p>'+NWL.map(nwRow).join(''):'')+
-(T.length?'<h2>Resumo</h2><div class="sum">'+T.map(t=>'<div><span>'+esc(t.n)+(t.c?' <small style="color:var(--mut)">#'+esc(t.c)+'</small>':'')+(t.cs?' <small style="color:var(--mut)">com saco</small>':'')+(t.p.length>1?' <small style="color:var(--mut)">('+t.p.map(fmt).join(' + ')+')</small>':'')+'</span><b>'+fmtU(t.q,t.u)+' '+t.u+'</b></div>').join('')+'</div>':'')+
+(T.length?'<h2>Resumo</h2><div class="sum">'+(k==='pele'?pairRows(T):T).map(t=>t.sum?sumDiv(t):'<div><span>'+esc(t.n)+(t.c?' <small style="color:var(--mut)">#'+esc(t.c)+'</small>':'')+(t.cs?' <small style="color:var(--mut)">com saco</small>':'')+(t.p.length>1?' <small style="color:var(--mut)">('+t.p.map(fmt).join(' + ')+')</small>':'')+'</span><b>'+fmtU(t.q,t.u)+' '+t.u+'</b></div>').join('')+'</div>':'')+
 (E.length||NWL.length?'<div style="margin-top:16px"><button class="btn dg" data-a="clr">'+(armed?'Toque de novo para apagar tudo':'Novo relatório (limpar)')+'</button></div>':'')}
 function openSheet(h){$('#sin').innerHTML=h;$('#sheet').classList.add('on');enhanceSelects($('#sin'))}
 function closeSheet(){$('#sheet').classList.remove('on');sheet=null;photo=null;pend=null;pfm=null;repl=null}
@@ -716,11 +719,12 @@ doc.addPage();band();y=36;
 doc.setFont('helvetica','bold');doc.setFontSize(24);doc.setTextColor(...TX);doc.text('Resumo',M,y);
 doc.setFont('helvetica','normal');doc.setFontSize(9.5);doc.setTextColor(...MU);doc.text(T.length+(T.length===1?' item':' itens')+'  |  '+E.length+(E.length===1?' registro':' registros')+(NW.length?'  |  '+NW.length+(NW.length===1?' descarte avulso':' descartes avulsos'):''),M,y+7);y+=17;
 const RH=7.8,rows=[];
-if(k==='pele')GR.forEach(g=>{const r=T.filter(t=>t.g===g);if(r.length){rows.push({hdr:g});r.forEach(t=>rows.push(t))}});else T.forEach(t=>rows.push(t));
+if(k==='pele')GR.forEach(g=>{const r=T.filter(t=>t.g===g);if(r.length){rows.push({hdr:g});pairRows(r).forEach(t=>rows.push(t))}});else T.forEach(t=>rows.push(t));
 const th=()=>{doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(...MU);doc.text('ITEM',M,y+3.5);doc.text('PESAGENS',M+120,y+3.5,{align:'right'});doc.text('QUANTIDADE',M+154,y+3.5,{align:'right'});doc.text('CÓDIGO',M+CW,y+3.5,{align:'right'});doc.setDrawColor(...GN);doc.setLineWidth(.5);doc.line(M,y+5.5,M+CW,y+5.5);y+=8};
 th();
 rows.forEach(r=>{if(y+RH>284){doc.addPage();band();y=32;th()}
 if(r.hdr){doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(...AC);doc.text(r.hdr.toUpperCase(),M,y+5.2);y+=RH;return}
+if(r.sum){doc.setFillColor(...SF);doc.rect(M,y,CW,RH-.4,'F');doc.setFont('helvetica','bold');doc.setFontSize(9.5);doc.setTextColor(...AC);doc.text('Pele + Saco ('+r.n+')',M+2,y+5.2);let ps=r.parts.map(x=>U(x,r.u)).join(' + ');doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(...MU);if(doc.getTextWidth(ps)>44)ps='';doc.text(ps,M+120,y+5.2,{align:'right'});doc.setFont('helvetica','bold');doc.setFontSize(10.5);doc.setTextColor(...AC);doc.text(U(r.q,r.u)+' '+r.u,M+154,y+5.2,{align:'right'});doc.setDrawColor(...LN);doc.setLineWidth(.2);doc.line(M,y+RH-.4,M+CW,y+RH-.4);y+=RH;return}
 doc.setFont('helvetica','normal');doc.setFontSize(10.5);doc.setTextColor(...TX);doc.text(r.n,M,y+5.2);if(r.cs){const nw0=doc.getTextWidth(r.n);doc.setFont('helvetica','bold');doc.setFontSize(7);doc.setTextColor(...AC);doc.text('COM SACO',M+nw0+2,y+5.2);doc.setFont('helvetica','normal');doc.setFontSize(10.5)}
 let pt=r.p.length>1?r.p.map(x=>U(x,r.u)).join(' + '):'-';doc.setFontSize(8);doc.setTextColor(...MU);if(doc.getTextWidth(pt)>44)pt=r.p.length+' pesagens';doc.text(pt,M+120,y+5.2,{align:'right'});
 doc.setFont('helvetica','bold');doc.setFontSize(10.5);doc.setTextColor(...TX);doc.text(U(r.q,r.u)+' '+r.u,M+154,y+5.2,{align:'right'});

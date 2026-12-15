@@ -303,10 +303,10 @@ function toast(m){const t=$('#toast');t.textContent=m;t.style.display='block';cl
 /* storage */
 let db=null;
 function openDb(){return new Promise(r=>{try{const q=indexedDB.open('descarte',2);q.onupgradeneeded=()=>{const d=q.result;if(!d.objectStoreNames.contains('kv'))d.createObjectStore('kv');if(!d.objectStoreNames.contains('ph'))d.createObjectStore('ph')};q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)}catch(e){r(null)}})}
-async function load(){db=await openDb();if(!db)return;try{const v=await new Promise(r=>{const q=db.transaction('kv').objectStore('kv').get('s');q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)});if(v&&v.items)S=v}catch(e){}migrate();await migratePh()}
-let st;function save(){clearTimeout(st);st=setTimeout(()=>{try{db&&db.transaction('kv','readwrite').objectStore('kv').put(S,'s')}catch(e){}},200)}
+async function load(){db=await openDb();try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}if(!db){const d=document.createElement('div');d.setAttribute('role','alert');d.style.cssText='position:fixed;left:0;right:0;top:0;z-index:60;background:#b3402c;color:#fff;padding:12px 14px;font:600 14px sans-serif';d.textContent='Este navegador não permite salvar dados. Nada será guardado. Abra o app no Chrome, fora da aba anônima ou de pré-visualização.';document.body.appendChild(d);return}try{const v=await new Promise(r=>{const q=db.transaction('kv').objectStore('kv').get('s');q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)});if(v&&v.items)S=v}catch(e){}migrate();await migratePh()}
+let st;function save(){clearTimeout(st);st=setTimeout(()=>{try{if(db){const t=db.transaction('kv','readwrite');t.objectStore('kv').put(S,'s');t.onerror=t.onabort=()=>toast('Não foi possível salvar os dados. Verifique o espaço livre')}}catch(e){}},200)}
 const PHM={};
-function phPut(id,v){if(!db)PHM[id]=v;try{db&&db.transaction('ph','readwrite').objectStore('ph').put(v,String(id))}catch(e){}}
+function phPut(id,v){if(!db){PHM[id]=v;return}try{const t=db.transaction('ph','readwrite');t.objectStore('ph').put(v,String(id));t.onerror=t.onabort=()=>{PHM[id]=v;toast('Foto não salva no aparelho. Verifique o espaço livre')}}catch(e){PHM[id]=v;toast('Foto não salva no aparelho')}}
 function phDel(id){delete PHM[id];try{db&&db.transaction('ph','readwrite').objectStore('ph').delete(String(id))}catch(e){}}
 function phGet0(id){if(PHM[id])return Promise.resolve(PHM[id]);return new Promise(r=>{try{if(!db)return r(null);const q=db.transaction('ph').objectStore('ph').get(String(id));q.onsuccess=()=>r(q.result||null);q.onerror=()=>r(null)}catch(e){r(null)}})}
 function thumbOf(src){return new Promise(r=>{const i=new Image();i.onload=()=>{const k=Math.min(1,180/Math.max(i.width,i.height,1)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(i.width*k));c.height=Math.max(1,Math.round(i.height*k));c.getContext('2d').drawImage(i,0,0,c.width,c.height);r(c.toDataURL('image/jpeg',.6))};i.onerror=()=>r(null);i.src=src})}
@@ -329,7 +329,8 @@ info.forEach(i=>{if(used.has(i))return;if(i.p&&i.p.t==='saco'&&info.some(o=>o!==
 if(i.p&&i.p.t==='pele')info.filter(o=>o.p&&o.p.t==='saco'&&o.p.k===i.p.k&&!used.has(o)).forEach(o=>{out.push(o.x);used.add(o)})});return out}
 const isSec=()=>!!SECS[view];
 function totals(k){const m={},p={};S.entries[k].forEach(e=>{m[e.item]=(m[e.item]||0)+e.qty;(p[e.item]=p[e.item]||[]).push(e.qty)});return Object.keys(m).map(n=>{const it=S.items[k].find(x=>x.n===n)||{u:'un',c:''};return{n,q:m[n],u:it.u,c:it.c,g:it.g,cs:it.cs,p:p[n]}}).sort((a,b)=>NC(a.n,b.n))}
-async function compress(file){let bmp=null;try{bmp=await createImageBitmap(file)}catch(e){}
+async function compress(file){try{const r=await compress0(file);if(!r)toast('Não foi possível ler esta foto. Tente outra ou use a câmera');return r}catch(e){toast('Erro ao processar a foto: '+((e&&e.message)||e));return null}}
+async function compress0(file){let bmp=null;try{bmp=await createImageBitmap(file)}catch(e){}
 if(!bmp){const u=URL.createObjectURL(file);bmp=await new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=u});setTimeout(()=>URL.revokeObjectURL(u),4000)}
 if(!bmp)return null;const W=bmp.width,H=bmp.height,draw=(m,qq)=>{const k=Math.min(1,m/Math.max(W,H)),c=document.createElement('canvas');c.width=Math.round(W*k);c.height=Math.round(H*k);c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);return c.toDataURL('image/jpeg',qq)};
 const out={full:draw(900,.7),thumb:draw(180,.6)};if(bmp.close)bmp.close();return out}

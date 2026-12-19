@@ -714,7 +714,7 @@ const rOk=r=>r.items.filter(i=>i.ok).length;
 const rDone=r=>r.items.length>0&&r.items.every(i=>i.ok||i.lv);
 const openReq=k=>S.uc[k].filter(r=>!rDone(r)).length;
 const pendU=()=>S.uc.pend.filter(x=>!x.done).length+pedList().length;
-const APPV=36;
+const APPV=37;
 const syncWhen=()=>{const c=syncCfg();if(!c)return 'sync desligada';return c.last?'sync '+new Date(c.last).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'não sincronizado'};
 const UI=p=>'<svg viewBox="0 0 24 24"><path d="'+p+'"/></svg>';
 const UIC={home:'M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10',ped:'M21 8l-9-5-9 5v8l9 5 9-5V8zM3 8l9 5 9-5M12 13v8',giro:'M17 1l4 4-4 4M3 11V9a4 4 0 014-4h14M7 23l-4-4 4-4M21 13v2a4 4 0 01-4 4H3',pend:'M12 3a9 9 0 100 18 9 9 0 000-18zM12 7v5l3 2',plus:'M12 5v14M5 12h14',itens:'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01',tar:'M9 11l3 3 8-8M20 12v7a2 2 0 01-2 2H6a2 2 0 01-2-2V7a2 2 0 012-2h9',rel:'M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8zM14 3v5h5M9 13h6M9 17h4',sync:'M21 12a9 9 0 1 1-3-6.7M21 4v5h-5'};
@@ -934,19 +934,27 @@ function rpStockSheet(){const R=RP;sheet={rp:1};openSheet('<h1 style="margin:0">
 '<button class="btn" data-a="rpmk" data-k="tr">Gerar transferência</button><button class="btn" data-a="rpmk" data-k="co">Gerar compra</button><button class="back" data-a="cl">Fechar</button>')}
 function rpMake(k){const items=[];RP.mt.forEach(({x})=>{const e=document.querySelector('.rpq[data-id="'+x.id+'"]'),v=e?num(e.value)||0:0;if(v<=0)return;const cv=k==='co'&&x.fx>0&&x.u&&x.u!=='UN';items.push({id:Date.now()+Math.random(),n:x.n,c:x.c,q:cv?Math.ceil(v/x.fx):v,u:cv?x.u:'UN',ok:false})});
 if(!items.length){toast('Nenhum item com quantidade');return}S.uc[k].push({id:Date.now()+Math.random(),title:'Pedido '+(k==='tr'?'transferência ':'compra ')+dt()+' (relatório)',d:dt(),ts:Date.now(),obs:'',items:sortN(items)});save();closeSheet();usub=k;render();toast('Solicitação gerada')}
-function rpCheg(res,L){const reg=giro(),by=new Map(reg.filter(x=>x.c).map(x=>[String(x.c).trim(),x])),agg={};let ign=0;res.rows.forEach(r=>{const x=by.get(r.c);if(!x){ign++;return}const a=agg[r.c]||(agg[r.c]={x,q:0,nf:new Set(),dt:r.dt});a.q+=r.q;a.nf.add(r.nf);a.dt=r.dt});
-const reqs=S.uc.co.slice().sort((a,b)=>a.ts-b.ts),rows=[],sem=[];
-Object.values(agg).forEach(a=>{let rest=a.q,found=false;const x=a.x;reqs.forEach(r=>r.items.forEach(i=>{if(i.ok||i.lv)return;if(!((i.c&&String(i.c).trim()===String(x.c).trim())||norm(i.n)===norm(x.n)))return;found=true;const f=(i.u&&i.u!=='UN')?(x.fx>0?x.fx:0):1,need=f?i.q*f:null;let al=0,ok=false;if(need!==null){al=Math.min(rest,need);rest-=al;ok=al>=need}rows.push({r,i,x,a,need,al,ok})}));if(!found)sem.push(a)});
-RP={t:'c',rows,sem,ign,tot:res.rows.length,dm:(L.find(l=>/Chegada|Entrada/i.test(l))||'')};rpChegSheet()}
-function rpChegSheet(){const R=RP;sheet={rp:2};openSheet('<h1 style="margin:0">Chegada de material</h1><p style="color:var(--mut);font-size:13px">'+R.tot+' linhas lidas | '+R.rows.length+' itens de pedidos abertos encontrados'+(R.ign?' | '+R.ign+' linhas de itens não cadastrados ignoradas':'')+'</p>'+
-(R.rows.length?R.rows.map((w,n)=>{const un=w.i.u||'UN',cv=w.need!==null&&un!=='UN';return '<label class="gr" style="display:flex;gap:10px;align-items:flex-start"><input type="checkbox" class="rpc" data-n="'+n+'"'+(w.ok?' checked':'')+' style="width:24px;height:24px;flex:none;margin-top:2px"><span><b>'+esc(w.x.n)+'</b><small style="display:block;color:var(--mut)">Pedido '+esc(w.r.d)+': '+fmt(w.i.q)+' '+esc(un)+(cv?' (= '+fmt(w.need)+' un)':'')+'<br>Chegou '+fmt(w.a.q)+' un | nota '+esc([...w.a.nf].join(', '))+' | '+esc(w.a.dt)+(w.need===null?'<br>Defina "Unidades por caixa/fardo" no item para converter':(!w.ok?'<br>Chegou só '+fmt(w.al)+' de '+fmt(w.need)+' un':''))+'</small></span></label>'}).join(''):'<div class="ue">Nenhum item do relatório está em pedido de compra aberto.</div>')+
-(R.sem.length?'<h2>Chegaram sem pedido aberto</h2>'+R.sem.map(a=>'<p style="margin:4px 0"><b>'+esc(a.x.n)+'</b> <small style="color:var(--mut)">chegou '+fmt(a.q)+' un | nota '+esc([...a.nf].join(', '))+'</small></p>').join(''):'')+
-(R.rows.length?'<button class="btn" data-a="rpap">Marcar como entregue</button>':'')+'<button class="back" data-a="cl">Fechar</button>')}
+function rpCheg(res,L){const reg=giro(),rb=new Map(reg.filter(x=>x.c).map(x=>[String(x.c).trim(),x])),agg={};
+res.rows.forEach(r=>{const a=agg[r.c]||(agg[r.c]={c:r.c,d:r.d,x:rb.get(r.c)||null,q:0,nf:new Set(),dt:r.dt});a.q+=r.q;a.nf.add(r.nf);a.dt=r.dt});
+const open=[];['co','tr'].forEach(k=>S.uc[k].slice().sort((a,b)=>a.ts-b.ts).forEach(r=>r.items.forEach(i=>{if(!i.ok&&!i.lv)open.push({k,r,i})})));
+const rows=[],used=new Set();
+Object.values(agg).forEach(a=>{let rest=a.q;open.forEach(o=>{const i=o.i;if(!((i.c&&String(i.c).trim()===a.c)||(a.x&&norm(i.n)===norm(a.x.n))))return;const fx=a.x&&a.x.fx>0?a.x.fx:0,f=(i.u&&i.u!=='UN')?fx:1,need=f?i.q*f:null;let al=0,ok=false;if(need!==null){al=Math.min(rest,need);rest-=al;ok=al>=need}rows.push({o,a,need,al,ok});used.add(o)})});
+const ags=Object.values(agg),sc=(o,a)=>{const t=new Set(String(norm(o.i.n)).split(/\s+/));return String(norm(a.d||'')).split(/\s+/).filter(w=>w.length>2&&t.has(w)).length};
+const lv=open.filter(o=>!used.has(o)).slice(0,40).map(o=>({o,cand:ags.map(a=>({a,s:sc(o,a)})).sort((p,q)=>q.s-p.s||String(p.a.d).localeCompare(String(q.a.d))).slice(0,25).map(z=>z.a)}));
+RP={t:'c',rows,lv,tot:res.rows.length,bad:res.bad||0,nopen:open.length};rpChegSheet()}
+function rpChegSheet(){const R=RP,tg=k=>k==='tr'?'Transferência':'Compra';sheet={rp:2};
+openSheet('<h1 style="margin:0">Chegada de material</h1><p style="color:var(--mut);font-size:13px">'+R.tot+' linhas lidas'+(R.bad?' ('+R.bad+' não reconhecidas)':'')+' | '+R.nopen+' itens em pedidos abertos | '+R.rows.length+' encontrados</p>'+
+(R.rows.length?'<h2>Encontrados no relatório</h2>'+R.rows.map((w,n)=>{const i=w.o.i,un=i.u||'UN',cv=w.need!==null&&un!=='UN';return '<label class="gr" style="display:flex;gap:10px;align-items:flex-start"><input type="checkbox" class="rpc" data-n="'+n+'"'+(w.ok?' checked':'')+' style="width:24px;height:24px;flex:none;margin-top:2px"><span><b>'+esc(i.n)+'</b> <span class="rqs">'+tg(w.o.k)+'</span><small style="display:block;color:var(--mut)">Pedido '+esc(w.o.r.d)+': '+fmt(i.q)+' '+esc(un)+(cv?' (= '+fmt(w.need)+' un)':'')+'<br>Chegou '+fmt(w.a.q)+' un | nota '+esc([...w.a.nf].join(', '))+' | '+esc(w.a.dt)+(w.need===null?'<br>Sem "Unidades por caixa/fardo" no item. Marque manualmente se chegou':(!w.ok?'<br>Chegou só '+fmt(w.al)+' de '+fmt(w.need)+' un':''))+'</small></span></label>'}).join(''):'')+
+(R.lv.length?'<h2>Escolha a linha do relatório</h2><p style="color:var(--mut);font-size:13px">Itens de pedidos abertos sem correspondência automática. Se chegou, escolha a linha. O código fica salvo para a próxima vez.</p>'+R.lv.map((z,n)=>'<div class="gr"><div class="rqh"><b>'+esc(z.o.i.n)+'</b><span class="rqs">'+tg(z.o.k)+'</span></div><small>Pedido '+esc(z.o.r.d)+': '+fmt(z.o.i.q)+' '+esc(z.o.i.u||'UN')+'</small><select class="rpl" data-n="'+n+'"><option value="">Não chegou / ignorar</option>'+z.cand.map(a=>'<option value="'+esc(a.c)+'">'+esc(String(a.d||'').slice(0,38))+' | '+fmt(a.q)+' un | cód. '+esc(a.c)+'</option>').join('')+'</select></div>').join(''):'')+
+(!R.rows.length&&!R.lv.length?'<div class="ue">Não há itens em pedidos abertos para conferir. Crie o pedido antes de ler o relatório.</div>':'')+
+((R.rows.length||R.lv.length)?'<button class="btn" data-a="rpap">Marcar como recebido</button>':'')+'<button class="back" data-a="cl">Fechar</button>')}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
 if(a==='rpick')rpPick();
 else if(a==='rpm'&&RP){RP.mode=b.dataset.m;rpStockSheet()}
 else if(a==='rpmk'&&RP)rpMake(b.dataset.k);
-else if(a==='rpap'&&RP){let n=0;document.querySelectorAll('.rpc:checked').forEach(c=>{const w=RP.rows[+c.dataset.n];if(w){w.i.ok=true;w.i.lv=false;n++}});if(n){save();closeSheet();render()}toast(n?n+' item(ns) marcado(s) como entregue':'Nenhum item marcado')}});
+else if(a==='rpap'&&RP){let n=0;document.querySelectorAll('.rpc:checked').forEach(c=>{const w=RP.rows[+c.dataset.n];if(w){w.o.i.ok=true;w.o.i.lv=false;n++}});
+document.querySelectorAll('.rpl').forEach(s=>{if(!s.value)return;const z=RP.lv[+s.dataset.n];if(!z)return;const i=z.o.i;i.ok=true;i.lv=false;i.c=s.value;const x=giro().find(g=>norm(g.n)===norm(i.n));if(x&&!x.c)x.c=s.value;n++});
+if(n){save();closeSheet();render()}toast(n?n+' item(ns) marcado(s) como recebido':'Nenhum item marcado')}});
 document.addEventListener('change',e=>{if(e.target.id==='rpd'&&RP){RP.days=num(e.target.value)||30;rpStockSheet()}});
 /* ===== sincronização via repositório privado do GitHub ===== */
 const SYD='descarte-sync',PHMISS=new Set(),SYTMP={};let SYNCING=false;

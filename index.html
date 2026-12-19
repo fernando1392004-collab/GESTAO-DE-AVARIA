@@ -277,6 +277,13 @@ body.ucv .rq{border:1px solid var(--bd);border-radius:4px 4px 12px 12px;border-t
 .gbar{position:sticky;bottom:10px;display:flex;align-items:center;gap:8px;background:var(--hd);color:#fff;border-radius:12px;padding:10px;margin-top:10px;z-index:5}.gbar span{flex:1;font-weight:700}.gbar .btn{width:auto;padding:10px 14px;background:#35c3da;color:#042027}.gbar .btn:disabled{opacity:.4}
 body.ucv .gbar .btn{background:#35c3da;color:#042027}body.ucv .gbar .btn:disabled{opacity:.45}
 .cp{display:inline-block;margin-top:6px;border:1px solid var(--ac);background:transparent;color:var(--ac);border-radius:8px;padding:6px 10px;font-weight:700;font-size:13px}
+
+/* revisão de uso: barra fixa, alvos de toque, teclado */
+.sbar{position:sticky;bottom:calc(-18px - env(safe-area-inset-bottom,0px));margin:14px -16px calc(-18px - env(safe-area-inset-bottom,0px));padding:10px 16px calc(12px + env(safe-area-inset-bottom,0px));background:var(--card2);border-top:1px solid var(--bd);display:grid;gap:4px;z-index:2}
+.sbar .btn{margin-top:0!important}.sbar .back{margin:0!important;display:block!important}
+body.kbon #sheet .in{max-height:100%}body.kbon .gbar{display:none}
+input,select,textarea{font-size:16px}
+.x,.rqf button,.cp,.chip,.un button{min-height:44px}.x{min-width:44px}
 </style>
 </head>
 <body>
@@ -404,7 +411,7 @@ return '<button class="back" data-a="home">‹ Voltar</button><h1>'+SECS[k].nome
 (NWL.length?'<h2>Descartes avulsos ('+NWL.length+')</h2><p style="color:var(--mut);font-size:13px;margin:-2px 0 8px">Sem pesagem. Toque na foto para ampliar ou no texto para editar.</p>'+NWL.map(nwRow).join(''):'')+
 (T.length?'<h2>Resumo</h2><div class="sum">'+(k==='pele'?pairRows(T):T).map(t=>t.sum?sumDiv(t):'<div><span>'+esc(t.n)+(t.c?' <small style="color:var(--mut)">#'+esc(t.c)+'</small>':'')+(t.cs?' <small style="color:var(--mut)">com saco</small>':'')+(t.p.length>1?' <small style="color:var(--mut)">('+t.p.map(fmt).join(' + ')+')</small>':'')+'</span><b>'+fmtU(t.q,t.u)+' '+t.u+'</b></div>').join('')+'</div>':'')+
 (E.length||NWL.length?'<div style="margin-top:16px"><button class="btn dg" data-a="clr">'+(armed?'Toque de novo para apagar tudo':'Novo relatório (limpar)')+'</button></div>':'')}
-function openSheet(h){$('#sin').innerHTML=h;$('#sheet').classList.add('on');enhanceSelects($('#sin'))}
+function openSheet(h){$('#sin').innerHTML=h;wrapBar($('#sin'));$('#sheet').classList.add('on');enhanceSelects($('#sin'))}
 function closeSheet(){$('#sheet').classList.remove('on');sheet=null;photo=null;pend=null;pfm=null;repl=null}
 function regSheet(i){const it=S.items[view][i];sheet={i};photo=null;const ex=S.entries[view].filter(e=>e.item===it.n),tot=ex.reduce((s,e)=>s+e.qty,0);
 openSheet('<h1 style="margin:0">'+esc(it.n)+'</h1>'+(ex.length?'<p style="color:var(--mut);margin:4px 0 0">'+ex.length+' pesagem'+(ex.length>1?'ns':'')+' registrada'+(ex.length>1?'s':'')+' | total '+fmt(tot)+' '+UL[it.u]+'</p>':'')+'<label>Código do produto</label><input id="cod" value="'+esc(it.c)+'" placeholder="Digite o código"><label>Foto</label><button class="btn sec" data-a="ph">Tirar / escolher foto</button><img id="prev" alt=""><label>Quantidade ('+UL[it.u]+')</label><input id="qty" class="nin" inputmode="decimal" placeholder="Ex.: 1,080"><button class="btn" data-a="add" style="margin-top:16px">Salvar e fechar</button><button class="btn sec" data-a="more" style="margin-top:8px">+ Adicionar outra pesagem</button><button class="back" data-a="cl" style="display:block;margin:10px auto 0">Cancelar</button>')}
@@ -574,7 +581,7 @@ doc.setDrawColor(...LN);doc.setLineWidth(.2);doc.line(M,y+RH-.4,M+CW,y+RH-.4);y+
 if(y+RH>278){doc.addPage();band();y=32}
 doc.setFont('helvetica','bold');doc.setFontSize(10.5);doc.setTextColor(...GN);doc.text('TOTAL',M,y+6);doc.text((tq||tc)?[tq?fmt(tq)+' un':'',tc?fmt(tc)+' cx':''].filter(Boolean).join(' + '):'-',M+112,y+6,{align:'right'});doc.text(tp?fmtU(tp,'kg')+' kg':'-',M+146,y+6,{align:'right'});
 const PN=doc.getNumberOfPages();for(let q=1;q<=PN;q++){doc.setPage(q);doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(...MU);doc.text(title+'  |  REF. '+d,M,291);doc.text(q+' / '+PN,PW-M,291,{align:'right'})}
-if(await dl(title.replace(/[\\/:*?"<>|]/g,'')+' REF. '+d+'.pdf',doc.output('blob')))toast('PDF salvo')}
+const _b=doc.output('blob'),_n=title.replace(/[\\/:*?"<>|]/g,'')+' REF. '+d+'.pdf';await pdfSave(k,_n,_b);if(await dl(_n,_b))toast('PDF salvo')}
 /* descarte avulso (foto + observação, sem peso) */
 const nwRow=r=>'<div class="ent">'+(r.thumb?'<img data-a="nwph" data-id="'+r.id+'" src="'+r.thumb+'" alt="" decoding="async">':'<div class="ph" data-a="nwph" data-id="'+r.id+'"></div>')+'<div class="nm" data-a="nwe" data-id="'+r.id+'">'+(r.obs?esc(r.obs.length>90?r.obs.slice(0,90)+'...':r.obs):'<span style="color:var(--mut);font-weight:400">sem observação</span>')+'<small style="display:block;color:var(--mut);font-weight:400">Sem pesagem</small></div><button class="x ed" data-a="nwe" data-id="'+r.id+'" aria-label="Editar">✎</button><button class="x" data-a="nwd" data-id="'+r.id+'" aria-label="Remover">×</button></div>';
 function nwSheet(id){const r=id?S.nw[view].find(x=>String(x.id)===String(id)):null;sheet={nw:r?r.id:0};photo=null;repl=null;pfm=null;
@@ -660,7 +667,7 @@ const rOk=r=>r.items.filter(i=>i.ok).length;
 const rDone=r=>r.items.length>0&&r.items.every(i=>i.ok||i.lv);
 const openReq=k=>S.uc[k].filter(r=>!rDone(r)).length;
 const pendU=()=>S.uc.pend.filter(x=>!x.done).length+pedList().length;
-const APPV=33;
+const APPV=34;
 const syncWhen=()=>{const c=syncCfg();if(!c)return 'sincronização desligada';return c.last?'sincronizado às '+new Date(c.last).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}):'ainda não sincronizado'};
 function ucView(){gMig();const nav=(k,l,c)=>'<button class="'+(usub===k?'on':'')+'" data-a="usub" data-s="'+k+'"><span>'+l+'</span><b>'+c+'</b></button>';
 return '<header class="uh"><button data-a="menu" aria-label="Voltar ao menu">‹</button><div><h1>Uso e Consumo</h1><p>'+esc(dtLong().replace(/^./,c=>c.toUpperCase()))+'</p><p>Versão '+APPV+' | '+syncWhen()+'</p></div><button data-a="ucsync">Sincronizar</button></header><div class="uw"><nav class="un"><h3>Solicitações</h3>'+nav('tr','Transferência',openReq('tr'))+nav('co','Compra de material',openReq('co'))+nav('giro','Giro',giro().filter(x=>x.g).length)+'<h3>Cadastro e rotina</h3>'+nav('itens','Itens',giro().length)+nav('tarefas','Tarefas',pendTasks('uc'))+nav('pend','Pendências',pendU())+'</nav><section class="um">'+(usub==='tr'||usub==='co'?reqBody(usub):usub==='itens'?itensBody():usub==='giro'?giroBody():usub==='tarefas'?tarefasBody(true):pendBody())+'</section></div>'}
@@ -675,7 +682,7 @@ openSheet('<h1 style="margin:0">'+(r?'Editar solicitação':(k==='tr'?'Nova tran
 function rbRefresh(){const l=$('#rbl'),s=$('#rbs');if(!l||!sheet||!sheet.items)return;l.innerHTML=sheet.items.length?sheet.items.map((x,i)=>'<div class="rbrow"><span>'+esc(x.n)+'<small>'+(x.c?'Cód. '+esc(x.c):'sem código')+'</small></span><input class="nin rbq" data-i="'+i+'" inputmode="decimal" value="'+fmt(x.q)+'" aria-label="Quantidade de '+esc(x.n)+'" style="width:84px;flex:none"><select class="rbu" data-i="'+i+'" aria-label="Unidade de '+esc(x.n)+'" style="width:auto;flex:none">'+gOpt(unitOpts(x.u),x.u||'')+'</select><button type="button" class="x" data-a="ubdel" data-i="'+i+'" aria-label="Remover">×</button></div>').join(''):'<span style="color:var(--mut);font-size:13px">Nenhum item na lista ainda.</span>';if(s)s.textContent=sheet.items.length?pl(sheet.items.length,'item','itens')+' na solicitação':'';rpdRefresh()}
 function rbSug(v){const g=$('#rsg');if(!g)return;const q=norm(v||'').trim();if(!q&&!(sheet&&sheet.all)){g.innerHTML='';return}const have=new Set(((sheet&&sheet.items)||[]).map(x=>norm(x.n)));const all=gCat().map((x,i)=>[x,i]).filter(p=>!have.has(norm(p[0].n))&&(!q||(q.split(/\s+/).every(w=>norm(p[0].n+' '+(p[0].c||'')).includes(w))&&norm(p[0].n)!==q))),m=all.slice(0,q?8:50);g.innerHTML=(all.length>m.length?'<span style="color:var(--mut);font-size:13px;width:100%">Mostrando '+m.length+' de '+all.length+'. Digite o nome ou o código para filtrar.</span>':'')+m.map(p=>'<button type="button" class="chip" data-a="usug" data-i="'+p[1]+'">'+esc(p[0].n)+(p[0].c?' | '+esc(p[0].c):'')+'</button>').join('')}
 function ubAdd(){const n=$('#rin').value.trim(),c=$('#ric').value.trim(),q=num($('#riq').value);if(!n){toast('Informe o nome do item');return false}if(!(q>0)){toast('Informe a quantidade desejada');return false}
-const u=$('#riu').value;sheet.items.push({id:Date.now()+Math.random(),n,c,q,u,ok:false});sheet.items=sortN(sheet.items);const ci=giro().find(x=>norm(x.n)===norm(n));if(ci){if(c)ci.c=c;ci.u=u}else giro().push({id:'c_'+norm(n),n,c,u,q:0,g:false});save();
+const u=$('#riu').value;sheet.items.push({id:Date.now()+Math.random(),n,c,q,u,ok:false});toast('Adicionado: '+n);sheet.items=sortN(sheet.items);const ci=giro().find(x=>norm(x.n)===norm(n));if(ci){if(c)ci.c=c;ci.u=u}else giro().push({id:'c_'+norm(n),n,c,u,q:0,g:false});save();
 $('#rin').value='';$('#ric').value='';$('#riq').value='';rbSug('');rbRefresh();$('#rin').focus();return true}
 function ubSave0(){const k=sheet.rb;if(($('#rin').value.trim()||$('#riq').value.trim())&&!ubAdd())return null;if(!sheet.items.length){toast('Adicione ao menos um item');return null}
 const t=$('#rbt').value.trim()||(k==='tr'?'Transferência ':'Compra ')+dt(),o=$('#rbo').value.trim();let r=sheet.rid?S.uc[k].find(x=>String(x.id)===String(sheet.rid)):null;
@@ -827,6 +834,20 @@ ghHist().then(L=>{const e=$('#recg');if(!e)return;e.innerHTML=L.length?L.map(o=>
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
 if(a==='recsheet')recSheet();
 else if(a==='recdo'){let cols;try{if(b.dataset.t==='b')cols=(RECB[b.dataset.k]||{}).cols;else{toast('Baixando versão...');cols=(await ghVersion(b.dataset.sha)).cols}}catch(x){toast('Não foi possível ler essa versão');return}const n=restoreCols(cols||{});toast(n?n+' item(ns) recuperado(s)':'Nada faltando nessa versão');if(n)render()}});
+
+/* PDFs salvos (avaria) e barra de ação fixa nas telas */
+const pdfs=()=>S.pdfs||(S.pdfs=[]);
+const pdfName=id=>'f_'+String(id).replace(/[^0-9]/g,'_')+'.pdf';
+function dataBlob(d){const b=atob(d.split(',')[1]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return new Blob([u],{type:'application/pdf'})}
+async function pdfSave(k,name,blob){try{const d=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(blob)}),id=Date.now()+Math.floor(Math.random()*1000);pdfs().push({id,k,name,d:dt(),ts:Date.now(),size:blob.size});phPut('pdf_'+id,d);save()}catch(e){toast('PDF gerado, mas não foi possível guardá-lo na lista')}}
+async function pdfData(r){let v=await phGet0('pdf_'+r.id);if(v)return v;const c=syncCfg();if(!c||!navigator.onLine)return null;try{const buf=await ghf('/repos/'+c.repo+'/contents/'+SYD+'/pdfs/'+pdfName(r.id),{raw:true}),b=new Uint8Array(buf);let x='';for(let i=0;i<b.length;i+=0x8000)x+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));v='data:application/pdf;base64,'+btoa(x);phPut('pdf_'+r.id,v);return v}catch(e){return null}}
+function pdfsSheet(){const L=[...pdfs()].sort((a,b)=>b.ts-a.ts);sheet={pdfl:1};openSheet('<h1 style="margin:0">PDFs</h1><button class="btn" data-a="pfnew" style="margin-top:10px">Gerar PDF agora</button><h2>PDFs salvos</h2>'+(L.length?L.map(r=>'<div class="rq"><div class="rqh"><b>'+esc(r.name)+'</b></div><small>'+esc(r.d)+' | '+esc(SECS[r.k]?SECS[r.k].nome:(r.k||''))+' | '+Math.max(1,Math.round((r.size||0)/1024))+' KB</small><div class="rqf"><button type="button" data-a="pfsh" data-id="'+r.id+'">Compartilhar</button><button type="button" data-a="pfdw" data-id="'+r.id+'">Baixar</button><button type="button" data-a="pfrm" data-id="'+r.id+'">Excluir</button></div></div>').join(''):'<div class="ue">Nenhum PDF salvo ainda. Os PDFs gerados ficam aqui e aparecem nos aparelhos sincronizados.</div>')+'<button class="back" data-a="cl" style="display:block;margin:10px auto 0">Fechar</button>')}
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
+if(a==='pfnew'){closeSheet();need(kk=>makePdf(kk))}
+else if(a==='pfsh'||a==='pfdw'){const r=pdfs().find(x=>String(x.id)===b.dataset.id);if(!r)return;toast('Abrindo PDF...');const d=await pdfData(r);if(!d){toast('PDF não disponível neste aparelho. Sincronize com internet');return}const bl=dataBlob(d);
+if(a==='pfdw'){if(await dl(r.name,bl))toast('PDF salvo')}else{let f=null;try{f=new File([bl],r.name,{type:'application/pdf'})}catch(x){}if(f&&navigator.canShare&&navigator.canShare({files:[f]}))navigator.share({files:[f]}).catch(x=>{if(x.name!=='AbortError')toast('Não foi possível compartilhar. Use Baixar')});else if(await dl(r.name,bl))toast('PDF salvo')}}
+else if(a==='pfrm'){if(!b.dataset.arm){b.dataset.arm=1;b.textContent='Confirmar';return}S.pdfs=pdfs().filter(x=>String(x.id)!==b.dataset.id);save();pdfsSheet()}});
+function wrapBar(root){const k=[...root.children];let i=k.length;while(i>0&&k[i-1].tagName==='BUTTON'&&(k[i-1].classList.contains('btn')||k[i-1].classList.contains('back')))i--;const t=k.slice(i);if(!t.length||t.length>3||!t.some(x=>x.classList.contains('btn')))return;const d=document.createElement('div');d.className='sbar';root.appendChild(d);t.forEach(x=>d.appendChild(x))}
 /* ===== sincronização via repositório privado do GitHub ===== */
 const SYD='descarte-sync',PHMISS=new Set(),SYTMP={};let SYNCING=false;
 let SYNCSAVE=false,SYNCOWN=false,AST;
@@ -847,7 +868,7 @@ if(!r.ok){const e=new Error('http '+r.status);e.status=r.status;throw e}return o
 async function phRemote(id){const c=syncCfg();if(!c||!navigator.onLine||PHMISS.has(String(id)))return null;try{const buf=await ghf('/repos/'+c.repo+'/contents/'+SYD+'/photos/'+pname(id),{raw:true}),b=new Uint8Array(buf);let x='';for(let i=0;i<b.length;i+=0x8000)x+=String.fromCharCode.apply(null,b.subarray(i,i+0x8000));const d='data:image/jpeg;base64,'+btoa(x);phPut(id,d);return d}catch(e){PHMISS.add(String(id));return null}}
 async function phGet(id){const v=await phGet0(id);return v||phRemote(id)}
 function syncCols(){const c=[],id=x=>String(x.id);Object.keys(SECS).forEach(k=>{c.push({n:'entries.'+k,g:()=>S.entries[k],s:v=>{S.entries[k]=v},k:id});c.push({n:'nw.'+k,g:()=>S.nw[k],s:v=>{S.nw[k]=v},k:id});c.push({n:'items.'+k,g:()=>S.items[k],s:v=>{S.items[k]=v},k:x=>norm(x.n)})});
-['tasks','forn','prod','phist'].forEach(n=>c.push({n,g:()=>S[n],s:v=>{S[n]=v},k:id}));c.push({n:'uc.pend',g:()=>S.uc.pend,s:v=>{S.uc.pend=v},k:id});
+['tasks','forn','prod','phist'].forEach(n=>c.push({n,g:()=>S[n],s:v=>{S[n]=v},k:id}));c.push({n:'uc.pend',g:()=>S.uc.pend,s:v=>{S.uc.pend=v},k:id});c.push({n:'pdfs',g:()=>pdfs(),s:v=>{S.pdfs=v},k:id});
 ['tr','co'].forEach(n=>{c.push({n:'uc.'+n,g:()=>S.uc[n].map(r=>{const o=Object.assign({},r);delete o.items;return o}),s:v=>{SYTMP[n]=v},k:id});
 c.push({n:'uc.'+n+'.items',g:()=>S.uc[n].flatMap(r=>r.items.map((it,i)=>Object.assign({},it,{_r:r.id,_i:i}))),s:v=>{const by={};v.forEach(it=>{(by[String(it._r)]=by[String(it._r)]||[]).push(it)});S.uc[n]=(SYTMP[n]||[]).map(r=>Object.assign({},r,{items:(by[String(r.id)]||[]).sort((x,y)=>x._i-y._i).map(it=>{const o=Object.assign({},it);delete o._r;delete o._i;return o})}))},k:x=>String(x._r)+'|'+String(x.id)})});c.push({n:'uc.giro',g:()=>giro(),s:v=>{S.uc.giro=v},k:id});c.push({n:'uc.cat',g:()=>S.uc.cat,s:v=>{S.uc.cat=v},k:x=>norm(x.n)});return c}
 function mergeCol(L,R,B,key,fresh,dead){dead=dead||new Set();const lm=new Set(L.map(key)),out=[],nb={},st={up:0,down:0,conf:0},rm=new Map(R.map(x=>[key(x),x])),take=(x,k)=>{out.push(x);nb[k]=hsh(x)};
@@ -858,7 +879,7 @@ return{out,nb,st}}
 function syncPhotoIds(){const ids=new Set(),add=r=>{if(r&&r.ph)ids.add(String(r.id))};Object.keys(SECS).forEach(k=>{(S.entries[k]||[]).forEach(add);(S.nw[k]||[]).forEach(add)});S.prod.forEach(add);S.phist.forEach(b=>b.recs.forEach(add));S.uc.pend.forEach(add);return[...ids]}
 async function syncOnce(c){const A='/repos/'+c.repo,info=await ghf(A),br=info.default_branch||'main';
 let tree=[];try{tree=(await ghf(A+'/git/trees/'+encodeURIComponent(br)+'?recursive=1')).tree||[]}catch(e){if(e.status!==409&&e.status!==404)throw e}
-const df=tree.find(x=>x.path===SYD+'/data.json'),rph=new Set(tree.filter(x=>x.path.indexOf(SYD+'/photos/')===0).map(x=>x.path.split('/').pop()));
+const df=tree.find(x=>x.path===SYD+'/data.json'),rph=new Set(tree.filter(x=>x.path.indexOf(SYD+'/photos/')===0).map(x=>x.path.split('/').pop())),rpd=new Set(tree.filter(x=>x.path.indexOf(SYD+'/pdfs/')===0).map(x=>x.path.split('/').pop()));
 let R=null;if(df){syncMsg('Baixando dados...');R=JSON.parse(b64d((await ghf(A+'/git/blobs/'+df.sha)).content))}
 const base=syncBase(),fresh=!c.last,nb={},tot={up:0,down:0,conf:0},cols={},C=syncCols(),T=mergeTomb(S.tomb,R&&R.tomb);
 C.forEach(col=>{const L=col.g()||[],Rr=(R&&R.cols&&R.cols[col.n])||[],B=col.n==='uc.giro'&&R&&R.cols&&!R.cols[col.n]?{}:base[col.n]||{};const m=R?mergeCol(L,Rr,B,col.k,fresh&&!Object.keys(B).length,deadSet(T,col.n)):{out:L,nb:Object.fromEntries(L.map(x=>[col.k(x),hsh(x)])),st:{up:L.length,down:0,conf:0}};cols[col.n]=m.out;nb[col.n]=m.nb;tot.up+=m.st.up;tot.down+=m.st.down;tot.conf+=m.st.conf});
@@ -867,6 +888,7 @@ const payload={cols,sc,tomb:T},same=!!R&&hsh({cols:R.cols,sc:R.sc,tomb:R.tomb||{
 const pre=tot.down?snapCols():null;if(pre)backupPut(pre);C.forEach(col=>col.s(cols[col.n]));S.tomb=T;LASTK=curKeys();S.ptl=sc.ptl;S.done=sc.done;
 if(!same){syncMsg('Enviando dados...');const body={message:'sync '+(c.dev||'aparelho')+' '+new Date().toISOString(),content:b64e(JSON.stringify({v:2,at:Date.now(),dev:c.dev||'',cols,sc,tomb:T}))};if(df)body.sha=df.sha;try{await ghf(A+'/contents/'+SYD+'/data.json',{method:'PUT',body})}catch(e){if(e.status===409||e.status===422)return null;throw e}}
 let np=0,i=0;for(const id of syncPhotoIds().filter(x=>!rph.has(pname(x)))){const d=await phGet0(id);if(!d)continue;i++;syncMsg('Enviando fotos ('+i+')...');try{await ghf(A+'/contents/'+SYD+'/photos/'+pname(id),{method:'PUT',body:{message:'foto',content:d.split(',')[1]}});np++}catch(e){if(e.status!==422&&e.status!==409)throw e}}
+for(const r of pdfs()){if(rpd.has(pdfName(r.id)))continue;const d=await phGet0('pdf_'+r.id);if(!d)continue;syncMsg('Enviando PDFs...');try{await ghf(A+'/contents/'+SYD+'/pdfs/'+pdfName(r.id),{method:'PUT',body:{message:'pdf',content:d.split(',')[1]}})}catch(e){if(e.status!==422&&e.status!==409)throw e}}
 try{localStorage.setItem('dsc-sync-base',JSON.stringify(nb))}catch(e){}c.last=Date.now();syncSet(c);SYNCOWN=true;save();return Object.assign({ph:np},tot)}
 function syncErr(e){if(e&&e.loop)return 'O repositório mudou durante a sincronização (outro aparelho?). Tente de novo.';const t=e&&e.status;if(t===401)return 'Token inválido ou expirado. Gere outro e cole de novo.';if(t===403)return 'Sem permissão. O token precisa de "Contents: Read and write" neste repositório (ou o limite de uso foi atingido).';if(t===404)return 'Repositório não encontrado, ou o token não tem acesso a ele. Confira dono/nome.';if(t===409||t===422)return 'Conflito ao gravar no repositório. Tente de novo.';if(e&&e.name==='TypeError')return 'Sem conexão com o GitHub. Verifique a internet.';return 'Erro na sincronização'+(t?' ('+t+')':'')+'.'}
 async function ghSync(silent){if(SYNCING)return;const c=syncCfg();if(!c){if(!silent)toast('Configure a sincronização primeiro');return}SYNCING=true;SYNCSAVE=true;let msg;
@@ -905,7 +927,7 @@ if(n==='home'){view='home';mgr=false;render();scrollTo(0,0)}
 else if(n==='tarefas'){view='tarefas';mgr=false;render();scrollTo(0,0)}
 else if(n==='busca'){view='busca';mgr=false;render();scrollTo(0,0);const i=$('#q');i&&i.focus()}
 else if(n==='bk')bkSheet();
-else if(n==='pdf')need(kk=>makePdf(kk));
+else if(n==='pdf')pdfsSheet();
 else if(n==='itens'){if(isSec()){mgr=!mgr;render();scrollTo(0,0)}else need(kk=>{view=kk;mgr=true;render();scrollTo(0,0)})}
 else if(n==='regs')need(kk=>{view=kk;mgr=false;render();setTimeout(()=>{const r=$('#regs');r&&r.scrollIntoView({behavior:'smooth'})},60)})}
 else if(a==='ps'){const f=pend;closeSheet();f&&f(b.dataset.k)}
@@ -1103,7 +1125,7 @@ if(NW.length){if(y+RH*2>284){doc.addPage();band();y=32}doc.setFont('helvetica','
 NW.forEach((e,qi)=>{if(y+RH>284){doc.addPage();band();y=32}let tx=(qi+1)+'. '+(e.obs?e.obs.replace(/\s+/g,' '):'(sem observação)'),cut=false;doc.setFont('helvetica','normal');doc.setFontSize(10);doc.setTextColor(...TX);while(tx.length>3&&doc.getTextWidth(tx)>CW-6){tx=tx.slice(0,-2);cut=true}doc.text(cut?tx.trim()+'...':tx,M,y+5.2);doc.setDrawColor(...LN);doc.setLineWidth(.2);doc.line(M,y+RH-.4,M+CW,y+RH-.4);y+=RH})}
 const N=doc.getNumberOfPages();for(let q=1;q<=N;q++){doc.setPage(q);doc.setFont('helvetica','normal');doc.setFontSize(7.5);doc.setTextColor(...MU);doc.text(SECS[k].nome+'  |  REF. '+d,M,291);doc.text(q+' / '+N,PW-M,291,{align:'right'})}
 const name=title.replace(/[:\/\\]/g,'')+'.pdf';
-if(await dl(name,doc.output('blob')))toast('PDF salvo')}
+const _b=doc.output('blob');await pdfSave(k,name,_b);if(await dl(name,_b))toast('PDF salvo')}
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 (async()=>{await load();try{LASTK=curKeys();const lb=+localStorage.getItem('dsc-lastbk')||0,sn=snapCols();if(Date.now()-lb>864e5&&Object.values(sn).some(a=>a.length)){backupPut(sn);localStorage.setItem('dsc-lastbk',Date.now())}}catch(e){}render();const sc=syncCfg();if(sc&&sc.auto&&navigator.onLine)ghSync(true)})();
 </script>

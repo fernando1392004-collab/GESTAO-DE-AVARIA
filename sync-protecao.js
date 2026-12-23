@@ -1,0 +1,24 @@
+/* proteção da sincronização: nada é apagado por dedução; só exclusões manuais viram "lápides" */
+let LASTK=null;
+const TKEEP=365*864e5;
+function curKeys(){const o={};syncCols().forEach(c=>{o[c.n]=new Set((c.g()||[]).map(c.k))});return o}
+function snapCols(){const o={};syncCols().forEach(c=>{o[c.n]=(c.g()||[]).slice()});return o}
+function trackDel(){if(!LASTK)return;const cur=curKeys(),T=S.tomb||(S.tomb={}),now=Date.now();for(const n in cur){const prev=LASTK[n];if(!prev)continue;let gone=[...prev].filter(k=>!cur[n].has(k));if(gone.length>20)gone=[];gone.forEach(k=>{(T[n]=T[n]||{})[k]=now});if(T[n])cur[n].forEach(k=>{if(!prev.has(k)&&T[n][k]>0)T[n][k]=-now})}LASTK=cur}
+function mergeTomb(a,b){const o={},lim=Date.now()-TKEEP;[a,b].forEach(t=>Object.keys(t||{}).forEach(n=>Object.keys(t[n]||{}).forEach(k=>{const v=t[n][k];if(Math.abs(v)<lim)return;o[n]=o[n]||{};if(o[n][k]===undefined||Math.abs(v)>Math.abs(o[n][k]))o[n][k]=v})));const s={};Object.keys(o).sort().forEach(n=>{s[n]={};Object.keys(o[n]).sort().forEach(k=>{s[n][k]=o[n][k]})});return s}
+const deadSet=(T,n)=>new Set(Object.keys(T[n]||{}).filter(k=>T[n][k]>0));
+function backupPut(cols){if(!db)return;try{const t=db.transaction('kv','readwrite'),s=t.objectStore('kv'),ts=Date.now();s.put({at:ts,cols},'bk:'+ts);const q=s.getAllKeys();q.onsuccess=()=>{const ks=q.result.filter(k=>String(k).indexOf('bk:')===0).sort();ks.slice(0,Math.max(0,ks.length-5)).forEach(k=>s.delete(k))}}catch(e){}}
+function backupList(){return new Promise(r=>{if(!db)return r([]);try{const s=db.transaction('kv').objectStore('kv'),q=s.getAll(),k=s.getAllKeys();let vs,ks;const fin=()=>r(ks.map((key,i)=>({key,v:vs[i]})).filter(o=>String(o.key).indexOf('bk:')===0).sort((a,b)=>String(b.key).localeCompare(String(a.key))));q.onsuccess=()=>{vs=q.result;if(ks)fin()};k.onsuccess=()=>{ks=k.result;if(vs)fin()};q.onerror=k.onerror=()=>r([])}catch(e){r([])}})}
+function restoreCols(cols){const C=syncCols(),T=S.tomb||(S.tomb={});let add=0;const m={};C.forEach(c=>{const L=c.g()||[],R=(cols&&cols[c.n])||[],have=new Set(L.map(c.k)),miss=R.filter(x=>!have.has(c.k(x)));miss.forEach(x=>{const k=c.k(x);if(T[c.n]&&T[c.n][k]>0)T[c.n][k]=-Date.now()});add+=miss.length;m[c.n]=L.concat(miss)});
+if(add){C.forEach(c=>c.s(m[c.n]));gMig(true);LASTK=curKeys();save()}return add}
+async function ghHist(){const c=syncCfg(),l=await ghf('/repos/'+c.repo+'/commits?path='+encodeURIComponent(SYD+'/data.json')+'&per_page=20');return l.map(x=>({sha:x.sha,at:x.commit.committer.date,msg:x.commit.message}))}
+async function ghVersion(sha){const c=syncCfg(),buf=await ghf('/repos/'+c.repo+'/contents/'+SYD+'/data.json?ref='+sha,{raw:true});return JSON.parse(new TextDecoder().decode(buf))}
+let RECB={};
+const fdt=d=>new Date(d).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+function recSheet(){sheet={rec:1};openSheet('<h1 style="margin:0">Recuperar dados</h1><p style="color:var(--mut);font-size:13.5px">Traz de volta o que estiver faltando neste aparelho. Nada que já existe é apagado nem alterado.</p><h2>Backups deste aparelho</h2><div id="recl"><p style="color:var(--mut)">Carregando...</p></div><h2>Versões no GitHub</h2><div id="recg"><p style="color:var(--mut)">Carregando...</p></div><button class="back" data-a="cl" style="display:block;margin:10px auto 0">Fechar</button>');
+backupList().then(L=>{const e=$('#recl');if(!e)return;RECB={};e.innerHTML=L.length?L.map(o=>{RECB[o.key]=o.v;const cl=(o.v&&o.v.cols)||{},n=(cl['uc.giro']||[]).length+(cl['uc.cat']||[]).length;return '<button class="btn sec" data-a="recdo" data-t="b" data-k="'+esc(o.key)+'" style="margin-top:6px">'+fdt(o.v.at)+' | '+n+' itens cadastrados</button>'}).join(''):'<p style="color:var(--mut)">Nenhum backup ainda.</p>'});
+const g=$('#recg');if(!syncCfg()){g.innerHTML='<p style="color:var(--mut)">Sincronização não configurada.</p>';return}
+ghHist().then(L=>{const e=$('#recg');if(!e)return;e.innerHTML=L.length?L.map(o=>'<button class="btn sec" data-a="recdo" data-t="g" data-sha="'+esc(o.sha)+'" style="margin-top:6px">'+fdt(o.at)+' | '+esc(String(o.msg).replace(/^sync /,'').slice(0,30))+'</button>').join(''):'<p style="color:var(--mut)">Sem histórico.</p>'}).catch(()=>{const e=$('#recg');if(e)e.innerHTML='<p style="color:var(--mut)">Não foi possível ler o histórico do GitHub.</p>'})}
+document.addEventListener('click',async e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;
+if(a==='recsheet')recSheet();
+else if(a==='recdo'){let cols;try{if(b.dataset.t==='b')cols=(RECB[b.dataset.k]||{}).cols;else{toast('Baixando versão...');cols=(await ghVersion(b.dataset.sha)).cols}}catch(x){toast('Não foi possível ler essa versão');return}const n=restoreCols(cols||{});toast(n?n+' item(ns) recuperado(s)':'Nada faltando nessa versão');if(n)render()}});
+

@@ -62,8 +62,8 @@ new MutationObserver(m=>{m.forEach(r=>r.addedNodes.forEach(n=>{if(n.nodeType===1
 kbPrep(document.body);
 
 /* páginas completas (Uso e Consumo) com botão voltar do celular */
-let PAGEMODE=false,PGH=false,PGCLOSING=false;
+let PAGEMODE=false,PGH=false,PGCLOSING=false,PGPEND=false;
 function openPage(h){PAGEMODE=true;openSheet(h)}
 function pgHead(root){const h=root.querySelector(':scope>h1'),t=h?h.textContent:'';if(h)h.remove();const d=document.createElement('div');d.className='pgh';d.innerHTML='<button type="button" data-a="cl" aria-label="Voltar">‹</button><b></b>';d.querySelector('b').textContent=t;root.insertBefore(d,root.firstChild);root.scrollTop=0}
-function pgPush(){if(!PGH){try{history.pushState({pg:1},'')}catch(e){}PGH=true}}
+function pgPush(){if(PGPEND){PGPEND=false;PGH=true;return}if(!PGH){try{history.pushState({pg:1},'')}catch(e){}PGH=true}}
 window.addEventListener('popstate',()=>{if(PGH){PGH=false;PGCLOSING=true;try{closeSheet()}finally{PGCLOSING=false}}});

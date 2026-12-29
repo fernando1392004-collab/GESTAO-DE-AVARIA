@@ -320,3 +320,8 @@ body.ucv .gbar{bottom:calc(92px + env(safe-area-inset-bottom,0px))}
 .pgh button{min-width:44px;min-height:44px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.3);color:#fff;border-radius:10px;font-size:24px;line-height:1;padding:0}
 .pgh b{font-size:18px;font-family:var(--cond,inherit)}
 .ent .th:empty{display:none}
+
+/* giro inteligente */
+.gal{display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--warnbg,#fff0d6);color:var(--warn,#8a5200);border-radius:10px;padding:6px 6px 6px 12px;margin-bottom:10px;font-size:14px}
+.gal button{min-height:44px;border:1px solid currentColor;background:transparent;color:inherit;border-radius:8px;padding:0 14px;font-weight:700}
+.gp .rqs{margin-left:6px;vertical-align:middle}

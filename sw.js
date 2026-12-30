@@ -1,5 +1,5 @@
-const V='descarte-v42',CORE=['./','index.html','style.css?v=42','base.js?v=42','producao.js?v=42','avaria.js?v=42','ui.js?v=42','usoconsumo.js?v=42','sync-protecao.js?v=42','pdf.js?v=42','sync.js?v=42','acoes.js?v=42','inicio.js?v=42','manifest.webmanifest','icon-192.png','icon-512.png','https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'];
+const V='descarte-v43',CORE=['./','index.html','style.css?v=43','base.js?v=43','producao.js?v=43','avaria.js?v=43','ui.js?v=43','usoconsumo.js?v=43','ia.js?v=43','sync-protecao.js?v=43','pdf.js?v=43','sync.js?v=43','acoes.js?v=43','inicio.js?v=43','manifest.webmanifest','icon-192.png','icon-512.png','https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(V).then(c=>Promise.all(CORE.map(u=>c.add(new Request(u,{cache:'reload'}))))).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
-self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||new URL(e.request.url).hostname==='api.github.com')return;
+self.addEventListener('fetch',e=>{if(e.request.method!=='GET'||['api.github.com','generativelanguage.googleapis.com'].includes(new URL(e.request.url).hostname))return;
 e.respondWith(caches.match(e.request).then(h=>{const n=fetch(e.request).then(r=>{if(r.ok||r.type==='opaque'){const cp=r.clone();caches.open(V).then(c=>c.put(e.request,cp))}return r}).catch(()=>h);return h||n}))});
